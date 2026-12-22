@@ -522,3 +522,96 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
   if (res.totalModal <= 0) {
     showToast('Belum ada data untuk disalin.');
     return;
+}
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showToast('Library PDF belum termuat. Cek koneksi internet.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const dateStr = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+
+  doc.setFontSize(16);
+  doc.setTextColor(29, 78, 216);
+  doc.text('Keripik Bayam Anisa', 14, 18);
+
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Laporan Perhitungan HPP & Harga Jual', 14, 24);
+
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Dicetak: ${dateStr} • ${res.mode === 'quick' ? 'Mode Cepat' : 'Mode Rinci'}`, 14, 30);
+
+  doc.autoTable({
+    startY: 36,
+    head: [['Channel Penjualan', 'Harga / Bungkus', 'Keterangan']],
+    body: [
+      ['Harga Langsung (WA / Offline)', formatRp(res.priceDirect), `Untung bersih: ${formatRp(res.profitDirect)} / bks`],
+      ['Harga Reseller', formatRp(res.priceReseller), `Modal / bks: ${formatRp(res.hppPerUnit)}`],
+      ['Harga Shopee', formatRp(res.priceShopee), `Termasuk biaya +${formatRp(res.shopeeTotalExtra)}`],
+      ['Harga TikTok Shop', formatRp(res.priceTiktok), `Termasuk biaya +${formatRp(res.tiktokTotalExtra)}`]
+    ],
+    headStyles: { fillColor: [29, 78, 216] },
+    styles: { fontSize: 9.5, cellPadding: 3 }
+  });
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 8,
+    head: [['Pos Biaya Marketplace', 'Shopee', 'TikTok Shop']],
+    body: [
+      ['Biaya Admin', formatRp(res.shopeeAdmin), formatRp(res.tiktokAdmin)],
+      ['Layanan / Ongkir XTRA', formatRp(res.shopeeService), formatRp(res.tiktokService)],
+      ['Proses Pesanan', formatRp(res.shopeeProcess), formatRp(res.tiktokProcess)],
+      ['Promo / Voucher Toko', formatRp(res.shopeePromo), formatRp(res.tiktokPromo)],
+      ['Total Tambahan Biaya', formatRp(res.shopeeTotalExtra), formatRp(res.tiktokTotalExtra)]
+    ],
+    headStyles: { fillColor: [15, 23, 42] },
+    styles: { fontSize: 9, cellPadding: 2.8 }
+  });
+
+  if (res.mode === 'detail' && ingredients.length > 0) {
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['No', 'Nama Bahan / Kemasan', 'Qty', 'Total Biaya']],
+      body: [
+        ...ingredients.map((item, idx) => [
+          idx + 1,
+          item.name,
+          `${item.qty} ${item.unit}`,
+          formatRp(item.cost)
+        ]),
+        ['', 'Tenaga Kerja', '-', formatRp(Number(laborInput?.value) || 0)],
+        ['', 'Gas & Listrik', '-', formatRp(Number(overheadInput?.value) || 0)],
+        ['', `TOTAL MODAL (${res.yieldPcs} bks)`, '', formatRp(res.totalModal)],
+        ['', 'HPP / Bungkus', '', formatRp(res.hppPerUnit)]
+      ],
+      headStyles: { fillColor: [5, 150, 105] },
+      styles: { fontSize: 9, cellPadding: 2.8 }
+    });
+  } else {
+    doc.autoTable({
+      startY: doc.lastAutoTable.finalY + 8,
+      head: [['Ringkasan Produksi', 'Nilai']],
+      body: [
+        ['Total Modal Sekali Produksi', formatRp(res.totalModal)],
+        ['Hasil Jadi', `${res.yieldPcs} bungkus`],
+        ['HPP / Bungkus', formatRp(res.hppPerUnit)],
+        ['Balik Modal (Offline)', `${res.bepUnits} bungkus`]
+      ],
+      headStyles: { fillColor: [5, 150, 105] },
+      styles: { fontSize: 9, cellPadding: 2.8 }
+    });
+  }
+
+  const dateTag = new Date().toISOString().slice(0, 10);
+  doc.save(`HPP-Keripik-Bayam-${dateTag}.pdf`);
+  showToast('File PDF berhasil diunduh!');
+});
+
+loadSettings();
+renderIngredients();
+setMode(currentMode);
+renderHistory();
