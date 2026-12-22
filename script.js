@@ -33,6 +33,8 @@ const ingredientsBody = document.getElementById('ingredientsBody');
 const itemCountBadge = document.getElementById('itemCountBadge');
 const laborInput = document.getElementById('laborCost');
 const overheadInput = document.getElementById('overheadCost');
+const totalGramInput = document.getElementById('totalGram');
+const gramPerPackInput = document.getElementById('gramPerPack');
 const yieldInput = document.getElementById('yieldPcs');
 const roundInput = document.getElementById('roundTo');
 const marginRange = document.getElementById('marginRange');
@@ -51,6 +53,22 @@ const tiktokPromoInput = document.getElementById('tiktokPromo');
 
 const historyList = document.getElementById('historyList');
 const toast = document.getElementById('toast');
+
+function syncYieldFromGram() {
+  const totalGram = Number(totalGramInput?.value) || 0;
+  const gramPerPack = Number(gramPerPackInput?.value) || 0;
+  if (totalGram > 0 && gramPerPack > 0 && yieldInput) {
+    yieldInput.value = Math.floor(totalGram / gramPerPack);
+  }
+}
+
+[totalGramInput, gramPerPackInput].filter(Boolean).forEach((el) => {
+  el.addEventListener('input', () => {
+    syncYieldFromGram();
+    saveSettings();
+    calculate();
+  });
+});
 
 function setMode(mode) {
   currentMode = mode === 'detail' ? 'detail' : 'quick';
@@ -231,6 +249,8 @@ function saveState() {
 function saveSettings() {
   const settings = {
     quickTotalModal: quickTotalModalInput?.value ?? '350000',
+    totalGram: totalGramInput?.value ?? '5000',
+    gramPerPack: gramPerPackInput?.value ?? '100',
     labor: laborInput?.value ?? '0',
     overhead: overheadInput?.value ?? '0',
     yieldPcs: yieldInput?.value ?? '50',
@@ -253,10 +273,14 @@ function loadSettings() {
   const saved = JSON.parse(localStorage.getItem('kba_settings_single'));
   if (!saved) {
     if (quickTotalModalInput) quickTotalModalInput.value = 350000;
+    if (totalGramInput) totalGramInput.value = 5000;
+    if (gramPerPackInput) gramPerPackInput.value = 100;
     if (yieldInput) yieldInput.value = 50;
     return;
   }
   if (saved.quickTotalModal !== undefined && quickTotalModalInput) quickTotalModalInput.value = saved.quickTotalModal;
+  if (saved.totalGram !== undefined && totalGramInput) totalGramInput.value = saved.totalGram;
+  if (saved.gramPerPack !== undefined && gramPerPackInput) gramPerPackInput.value = saved.gramPerPack;
   if (saved.labor !== undefined && laborInput) laborInput.value = saved.labor;
   if (saved.overhead !== undefined && overheadInput) overheadInput.value = saved.overhead;
   if (yieldInput) {
@@ -385,6 +409,10 @@ function calculate() {
   document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
   document.getElementById('totalModalText').textContent = formatRp(totalModal);
 
+  const modalPerGramEl = document.getElementById('modalPerGram');
+  const profitPerGramEl = document.getElementById('profitPerGram');
+  const totalProfitEl = document.getElementById('totalProfitText');
+
   if (totalModal <= 0 || yieldPcs <= 0) {
     document.getElementById('hppPerUnit').textContent = 'Rp 0';
     document.getElementById('bepUnits').textContent = '0 bks';
@@ -396,6 +424,9 @@ function calculate() {
     document.getElementById('noteShopee').textContent = `Tambahan biaya: ${formatRp(shopeeTotalExtra)}`;
     document.getElementById('priceTiktok').textContent = 'Rp 0';
     document.getElementById('noteTiktok').textContent = `Tambahan biaya: ${formatRp(tiktokTotalExtra)}`;
+    if (modalPerGramEl) modalPerGramEl.textContent = 'Rp 0';
+    if (profitPerGramEl) profitPerGramEl.textContent = 'Rp 0';
+    if (totalProfitEl) totalProfitEl.textContent = 'Rp 0';
     return { totalModal: 0 };
   }
 
@@ -411,8 +442,18 @@ function calculate() {
   const priceTiktok = roundUp(priceDirect + tiktokTotalExtra, roundStep);
   const bepUnits = priceDirect > 0 ? Math.ceil(totalModal / priceDirect) : 0;
 
+  const totalGram = Number(totalGramInput?.value) || 0;
+  const gramPerPack = Number(gramPerPackInput?.value) || 0;
+  const modalPerGram = totalGram > 0 ? totalModal / totalGram : 0;
+  const profitPerGram = gramPerPack > 0 ? profitDirect / gramPerPack : 0;
+  const totalProfit = profitDirect * yieldPcs;
+
   document.getElementById('hppPerUnit').textContent = formatRp(hppPerUnit);
   document.getElementById('bepUnits').textContent = `${bepUnits} bks`;
+
+  if (modalPerGramEl) modalPerGramEl.textContent = formatRp(modalPerGram);
+  if (profitPerGramEl) profitPerGramEl.textContent = formatRp(profitPerGram);
+  if (totalProfitEl) totalProfitEl.textContent = formatRp(totalProfit);
 
   document.getElementById('priceDirect').textContent = formatRp(priceDirect);
   document.getElementById('profitDirect').textContent = `Untung bersih: ${formatRp(profitDirect)} / bks`;
@@ -429,6 +470,11 @@ function calculate() {
   return {
     totalModal,
     mode: currentMode,
+    totalGram,
+    gramPerPack,
+    modalPerGram,
+    profitPerGram,
+    totalProfit,
     hppPerUnit,
     yieldPcs,
     priceDirect,
@@ -445,7 +491,7 @@ function calculate() {
     tiktokProcess,
     tiktokPromo,
     tiktokTotalExtra,
-    profitDirect,
+    profitDirec,
     bepUnits
   };
 }
@@ -460,7 +506,7 @@ function renderHistory() {
     <div class="history-item">
       <div>
         <strong>WA ${formatRp(h.priceDirect)}</strong> | Shopee ${formatRp(h.priceShopee)} | TikTok ${formatRp(h.priceTiktok)}
-        <div class="history-meta">${h.date} • Reseller ${formatRp(h.priceReseller)} • HPP ${formatRp(h.hppPerUnit)}</div>
+        <div class="history-meta">${h.date} • ${h.yieldPcs} bks • Total Untung ${formatRp(h.totalProfit || 0)}</div>
       </div>
     </div>
   `).join('');
@@ -522,11 +568,14 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
   if (res.totalModal <= 0) {
     showToast('Belum ada data untuk disalin.');
     return;
-    }
+  }
   const text =
     `*Daftar Harga Keripik Bayam Anisa*\n` +
     `• Modal Total (${res.yieldPcs} bks): ${formatRp(res.totalModal)}\n` +
     `• Modal / Bungkus (HPP): ${formatRp(res.hppPerUnit)}\n` +
+    `• Modal / Gram: ${formatRp(res.modalPerGram)}\n` +
+    `• Untung / Gram: ${formatRp(res.profitPerGram)}\n` +
+    `• *Total Untung Bersih (1x Produksi): ${formatRp(res.totalProfit)}*\n\n` +
     `• *Harga Langsung (WA/Offline): ${formatRp(res.priceDirect)}*\n` +
     `• *Harga Reseller: ${formatRp(res.priceReseller)}*\n\n` +
     `*Shopee: ${formatRp(res.priceShopee)}* (+${formatRp(res.shopeeTotalExtra)})\n` +
@@ -565,10 +614,15 @@ document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
     ['Tanggal', new Date().toLocaleString('id-ID')],
     ['Mode Perhitungan', res.mode === 'quick' ? 'Mode Cepat (Total per Produksi)' : 'Mode Rinci (Daftar Bahan)'],
     [],
-    ['RINGKASAN MODAL & HPP', 'NILAI'],
+    ['RINGKASAN PRODUKSI & HPP', 'NILAI'],
     ['Modal Total Produksi', res.totalModal],
-    ['Hasil Jadi (Bungkus)', res.yieldPcs],
+    ['Total Hasil Matang (gram)', res.totalGram],
+    ['Berat per Bungkus (gram)', res.gramPerPack],
+    ['Hasil Jadi (Bungkus / Pcs)', res.yieldPcs],
     ['HPP / Bungkus', Math.round(res.hppPerUnit)],
+    ['Modal / Gram', Math.round(res.modalPerGram)],
+    ['Untung / Gram', Math.round(res.profitPerGram)],
+    ['Total Untung Bersih (1x Produksi)', Math.round(res.totalProfit)],
     ['Balik Modal (Offline)', `${res.bepUnits} bks`],
     [],
     ['HARGA JUAL PER CHANNEL', 'HARGA / BKS'],
@@ -587,7 +641,7 @@ document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
   ];
 
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!cols'] = [{ wch: 32 }, { wch: 24 }, { wch: 20 }];
+  wsSummary['!cols'] = [{ wch: 34 }, { wch: 24 }, { wch: 20 }];
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan Harga');
 
   if (ingredients.length > 0 && res.mode === 'detail') {
@@ -666,36 +720,35 @@ document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
     styles: { fontSize: 9, cellPadding: 2.8 }
   });
 
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 8,
+    head: [['Ringkasan Produksi & Per Gram', 'Nilai']],
+    body: [
+      ['Modal Total Sekali Produksi', formatRp(res.totalModal)],
+      ['Total Hasil Matang', `${res.totalGram} gram`],
+      ['Berat per Bungkus', `${res.gramPerPack} gram`],
+      ['Hasil Jadi', `${res.yieldPcs} bungkus`],
+      ['HPP / Bungkus', formatRp(res.hppPerUnit)],
+      ['Modal / Gram', formatRp(res.modalPerGram)],
+      ['Untung / Gram', formatRp(res.profitPerGram)],
+      ['Total Untung Bersih (1x Produksi)', formatRp(res.totalProfit)],
+      ['Balik Modal (Offline)', `${res.bepUnits} bungkus`]
+    ],
+    headStyles: { fillColor: [5, 150, 105] },
+    styles: { fontSize: 9, cellPadding: 2.8 }
+  });
+
   if (res.mode === 'detail' && ingredients.length > 0) {
     doc.autoTable({
       startY: doc.lastAutoTable.finalY + 8,
       head: [['No', 'Nama Bahan / Kemasan', 'Qty', 'Total Biaya']],
-      body: [
-        ...ingredients.map((item, idx) => [
-          idx + 1,
-          item.name,
-          `${item.qty} ${item.unit}`,
-          formatRp(item.cost)
-        ]),
-        ['', 'Tenaga Kerja', '-', formatRp(Number(laborInput?.value) || 0)],
-        ['', 'Gas & Listrik', '-', formatRp(Number(overheadInput?.value) || 0)],
-        ['', `TOTAL MODAL (${res.yieldPcs} bks)`, '', formatRp(res.totalModal)],
-        ['', 'HPP / Bungkus', '', formatRp(res.hppPerUnit)]
-      ],
-      headStyles: { fillColor: [5, 150, 105] },
-      styles: { fontSize: 9, cellPadding: 2.8 }
-    });
-  } else {
-    doc.autoTable({
-      startY: doc.lastAutoTable.finalY + 8,
-      head: [['Ringkasan Produksi', 'Nilai']],
-      body: [
-        ['Total Modal Sekali Produksi', formatRp(res.totalModal)],
-        ['Hasil Jadi', `${res.yieldPcs} bungkus`],
-        ['HPP / Bungkus', formatRp(res.hppPerUnit)],
-        ['Balik Modal (Offline)', `${res.bepUnits} bungkus`]
-      ],
-      headStyles: { fillColor: [5, 150, 105] },
+      body: ingredients.map((item, idx) => [
+        idx + 1,
+        item.name,
+        `${item.qty} ${item.unit}`,
+        formatRp(item.cost)
+      ]),
+      headStyles: { fillColor: [30, 64, 175] },
       styles: { fontSize: 9, cellPadding: 2.8 }
     });
   }
