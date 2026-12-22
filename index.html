@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Keripik Bayam Anisa — Kalkulator Modal & Harga Jual UMKM</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -39,7 +39,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga Jual Keripik Bayam Lebih <span class="text-gradient">Cepat, Rapi, dan Pasti Untung</span></h1>
           <p class="hero-desc">
-            Cukup masukkan <strong>total modal sekali produksi</strong> dan <strong>hasil matang (gram)</strong>—jumlah bungkus, modal per gram, total untung bersih, serta harga untuk <strong>WA/Offline, Reseller, Shopee, dan TikTok Shop</strong> langsung keluar otomatis.
+            Cukup masukkan <strong>total modal sekali produksi</strong> dan <strong>hasil matang (gram)</strong>—jumlah bungkus, modal per bungkus, total untung bersih, serta harga untuk <strong>WA/Offline, Reseller, Shopee, dan TikTok Shop</strong> langsung keluar otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startBtn">Mulai Hitung Sekarang →</button>
@@ -79,7 +79,7 @@
               <span class="chip chip-orange">Shopee</span>
               <span class="chip chip-dark">TikTok</span>
             </div>
-            <div class="mockup-foot">Otomatis hitung pcs, modal/gram, & total untung</div>
+            <div class="mockup-foot">Otomatis hitung pcs, untung/bungkus, & total untung</div>
           </div>
         </div>
       </div>
@@ -97,7 +97,7 @@
           <div class="feature-card">
             <div class="feature-icon blue">Rp</div>
             <h3>Mode Cepat & Hitung per Gram</h3>
-            <p>Cukup ketik total belanja dan total berat matang (gram). Jumlah bungkus, modal per gram, dan total untung langsung terlihat jelas.</p>
+            <p>Cukup ketik total belanja dan total berat matang (gram). Jumlah bungkus, modal per bungkus, dan total untung langsung terlihat jelas.</p>
           </div>
           <div class="feature-card">
             <div class="feature-icon gold">+Rp</div>
@@ -130,7 +130,7 @@
           <div class="step-card">
             <div class="step-num">2</div>
             <h3>Masukkan Hasil Gram / Pcs</h3>
-            <p>Ketik total berat matang dan berat per bungkus agar jumlah pcs, modal per gram, dan total untung otomatis terhitung.</p>
+            <p>Ketik total berat matang dan berat per bungkus agar jumlah pcs, untung per bungkus, dan total untung otomatis terhitung.</p>
           </div>
           <div class="step-card">
             <div class="step-num">3</div>
@@ -338,12 +338,12 @@
                 </div>
                 <div class="profit-sub">
                   <div>
-                    <small>Modal / Gram</small>
-                    <b id="modalPerGram">Rp 0</b>
+                    <small>Modal / Bungkus</small>
+                    <b id="modalPerPackText">Rp 0</b>
                   </div>
                   <div>
-                    <small>Untung / Gram</small>
-                    <b id="profitPerGram">Rp 0</b>
+                    <small>Untung / Bungkus</small>
+                    <b id="profitPerPackText">Rp 0</b>
                   </div>
                 </div>
               </div>
@@ -439,8 +439,8 @@
             </details>
 
             <p class="helper-note">
-              Harga Shopee & TikTok 
-                </p>
+              Harga Shopee & TikTok dihitung dari <strong>Harga Langsung + Admin + Layanan/Ongkir XTRA + Proses Pesanan + Promo/Voucher</strong> agar untung bersih Ibu tetap aman.
+            </p>
 
             <div class="action-buttons">
               <button class="btn btn-primary" id="saveHistoryBtn">Simpan Catatan</button>
@@ -455,6 +455,6 @@
 
   <div class="toast" id="toast">Berhasil!</div>
 
-  <script src="script.js?v=12"></script>
+  <script src="script.js?v=13"></script>
 </body>
 </html>
