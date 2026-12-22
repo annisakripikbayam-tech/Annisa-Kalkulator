@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Keripik Bayam Anisa — Kalkulator Modal & Harga Jual UMKM</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=12" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -39,7 +39,7 @@
           <span class="hero-badge">Praktis untuk UMKM • Tanpa Login</span>
           <h1>Atur Harga Jual Keripik Bayam Lebih <span class="text-gradient">Cepat, Rapi, dan Pasti Untung</span></h1>
           <p class="hero-desc">
-            Cukup masukkan <strong>total modal sekali produksi</strong> dan <strong>jumlah bungkus</strong>—harga untuk <strong>WA/Offline, Reseller, Shopee, dan TikTok Shop</strong> langsung keluar otomatis. Kalau butuh rincian bahan atau impor Excel, tinggal pindah ke Mode Rinci.
+            Cukup masukkan <strong>total modal sekali produksi</strong> dan <strong>hasil matang (gram)</strong>—jumlah bungkus, modal per gram, total untung bersih, serta harga untuk <strong>WA/Offline, Reseller, Shopee, dan TikTok Shop</strong> langsung keluar otomatis.
           </p>
           <div class="hero-cta">
             <button class="btn btn-primary btn-lg" id="startBtn">Mulai Hitung Sekarang →</button>
@@ -47,7 +47,7 @@
           </div>
           <div class="hero-trust">
             <span>✓ Tanpa Password</span>
-            <span>✓ Mode Cepat & Mode Rinci</span>
+            <span>✓ Hitung per Gram & Pcs</span>
             <span>✓ Ekspor Excel & PDF</span>
           </div>
         </div>
@@ -79,7 +79,7 @@
               <span class="chip chip-orange">Shopee</span>
               <span class="chip chip-dark">TikTok</span>
             </div>
-            <div class="mockup-foot">Cukup 2 angka langsung beres dalam hitungan detik</div>
+            <div class="mockup-foot">Otomatis hitung pcs, modal/gram, & total untung</div>
           </div>
         </div>
       </div>
@@ -96,8 +96,8 @@
         <div class="features-grid">
           <div class="feature-card">
             <div class="feature-icon blue">Rp</div>
-            <h3>Mode Cepat Tanpa Ribet</h3>
-            <p>Cukup ketik total belanja sekali produksi dan hasil jadinya. Tidak wajib mencatat bahan satu per satu setiap hari.</p>
+            <h3>Mode Cepat & Hitung per Gram</h3>
+            <p>Cukup ketik total belanja dan total berat matang (gram). Jumlah bungkus, modal per gram, dan total untung langsung terlihat jelas.</p>
           </div>
           <div class="feature-card">
             <div class="feature-icon gold">+Rp</div>
@@ -129,8 +129,8 @@
           </div>
           <div class="step-card">
             <div class="step-num">2</div>
-            <h3>Masukkan Hasil Jadi</h3>
-            <p>Ketik berapa bungkus keripik yang dihasilkan dalam sekali produksi dan atur target untung yang diinginkan.</p>
+            <h3>Masukkan Hasil Gram / Pcs</h3>
+            <p>Ketik total berat matang dan berat per bungkus agar jumlah pcs, modal per gram, dan total untung otomatis terhitung.</p>
           </div>
           <div class="step-card">
             <div class="step-num">3</div>
@@ -292,7 +292,18 @@
             <div class="shared-yield-box">
               <div class="form-grid-2" style="margin-bottom: 12px;">
                 <div class="form-group">
-                  <label for="yieldPcs">Hasil Jadi (Bungkus)</label>
+                  <label for="totalGram">Total Hasil Matang (gram)</label>
+                  <input type="number" id="totalGram" min="0" inputmode="numeric" value="5000" placeholder="Contoh: 5000" />
+                </div>
+                <div class="form-group">
+                  <label for="gramPerPack">Berat per Bungkus (gram)</label>
+                  <input type="number" id="gramPerPack" min="0" inputmode="numeric" value="100" placeholder="Contoh: 100" />
+                </div>
+              </div>
+
+              <div class="form-grid-2" style="margin-bottom: 12px;">
+                <div class="form-group">
+                  <label for="yieldPcs">Hasil Jadi (Bungkus / Pcs)</label>
                   <input type="number" id="yieldPcs" min="1" inputmode="numeric" value="50" placeholder="Contoh: 50" />
                 </div>
                 <div class="form-group">
@@ -317,6 +328,23 @@
                 <div class="kpi-mini">
                   <small>Balik Modal</small>
                   <strong id="bepUnits">0 bks</strong>
+                </div>
+              </div>
+
+              <div class="profit-highlight-box">
+                <div class="profit-main">
+                  <small>Total Untung Bersih (1x Produksi)</small>
+                  <strong id="totalProfitText">Rp 0</strong>
+                </div>
+                <div class="profit-sub">
+                  <div>
+                    <small>Modal / Gram</small>
+                    <b id="modalPerGram">Rp 0</b>
+                  </div>
+                  <div>
+                    <small>Untung / Gram</small>
+                    <b id="profitPerGram">Rp 0</b>
+                  </div>
                 </div>
               </div>
             </div>
@@ -411,8 +439,8 @@
             </details>
 
             <p class="helper-note">
-              Harga Shopee & TikTok dihitung dari <strong>Harga Langsung + Admin + Layanan/Ongkir XTRA + Proses Pesanan + Promo/Voucher</strong> agar untung bersih Ibu tetap aman.
-            </p>
+              Harga Shopee & TikTok 
+                </p>
 
             <div class="action-buttons">
               <button class="btn btn-primary" id="saveHistoryBtn">Simpan Catatan</button>
@@ -427,6 +455,6 @@
 
   <div class="toast" id="toast">Berhasil!</div>
 
-  <script src="script.js?v=9"></script>
+  <script src="script.js?v=12"></script>
 </body>
 </html>
