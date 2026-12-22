@@ -58,7 +58,7 @@ function syncYieldFromGram() {
   const totalGram = Number(totalGramInput?.value) || 0;
   const gramPerPack = Number(gramPerPackInput?.value) || 0;
   if (totalGram > 0 && gramPerPack > 0 && yieldInput) {
-    yieldInput.value = Math.floor(totalGram / gramPerPack);
+    yieldInput.value = Math.max(1, Math.floor(totalGram / gramPerPack));
   }
 }
 
@@ -284,7 +284,7 @@ function loadSettings() {
   if (saved.labor !== undefined && laborInput) laborInput.value = saved.labor;
   if (saved.overhead !== undefined && overheadInput) overheadInput.value = saved.overhead;
   if (yieldInput) {
-    yieldInput.value = (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 1) ? saved.yieldPcs : 50;
+    yieldInput.value = (saved.yieldPcs !== undefined && Number(saved.yieldPcs) > 0) ? saved.yieldPcs : 50;
   }
   if (saved.roundTo !== undefined && roundInput) roundInput.value = saved.roundTo;
   if (saved.marginRange !== undefined && marginRange) marginRange.value = saved.marginRange;
@@ -409,8 +409,8 @@ function calculate() {
   document.getElementById('totalIngredients').textContent = formatRp(totalIngredients);
   document.getElementById('totalModalText').textContent = formatRp(totalModal);
 
-  const modalPerGramEl = document.getElementById('modalPerGram');
-  const profitPerGramEl = document.getElementById('profitPerGram');
+  const modalPerPackEl = document.getElementById('modalPerPackText');
+  const profitPerPackEl = document.getElementById('profitPerPackText');
   const totalProfitEl = document.getElementById('totalProfitText');
 
   if (totalModal <= 0 || yieldPcs <= 0) {
@@ -424,8 +424,8 @@ function calculate() {
     document.getElementById('noteShopee').textContent = `Tambahan biaya: ${formatRp(shopeeTotalExtra)}`;
     document.getElementById('priceTiktok').textContent = 'Rp 0';
     document.getElementById('noteTiktok').textContent = `Tambahan biaya: ${formatRp(tiktokTotalExtra)}`;
-    if (modalPerGramEl) modalPerGramEl.textContent = 'Rp 0';
-    if (profitPerGramEl) profitPerGramEl.textContent = 'Rp 0';
+    if (modalPerPackEl) modalPerPackEl.textContent = 'Rp 0';
+    if (profitPerPackEl) profitPerPackEl.textContent = 'Rp 0';
     if (totalProfitEl) totalProfitEl.textContent = 'Rp 0';
     return { totalModal: 0 };
   }
@@ -444,15 +444,13 @@ function calculate() {
 
   const totalGram = Number(totalGramInput?.value) || 0;
   const gramPerPack = Number(gramPerPackInput?.value) || 0;
-  const modalPerGram = totalGram > 0 ? totalModal / totalGram : 0;
-  const profitPerGram = gramPerPack > 0 ? profitDirect / gramPerPack : 0;
   const totalProfit = profitDirect * yieldPcs;
 
   document.getElementById('hppPerUnit').textContent = formatRp(hppPerUnit);
   document.getElementById('bepUnits').textContent = `${bepUnits} bks`;
 
-  if (modalPerGramEl) modalPerGramEl.textContent = formatRp(modalPerGram);
-  if (profitPerGramEl) profitPerGramEl.textContent = formatRp(profitPerGram);
+  if (modalPerPackEl) modalPerPackEl.textContent = formatRp(hppPerUnit);
+  if (profitPerPackEl) profitPerPackEl.textContent = formatRp(profitDirect);
   if (totalProfitEl) totalProfitEl.textContent = formatRp(totalProfit);
 
   document.getElementById('priceDirect').textContent = formatRp(priceDirect);
@@ -472,8 +470,6 @@ function calculate() {
     mode: currentMode,
     totalGram,
     gramPerPack,
-    modalPerGram,
-    profitPerGram,
     totalProfit,
     hppPerUnit,
     yieldPcs,
@@ -491,7 +487,7 @@ function calculate() {
     tiktokProcess,
     tiktokPromo,
     tiktokTotalExtra,
-    profitDirec,
+    profitDirect,
     bepUnits
   };
 }
@@ -573,8 +569,7 @@ document.getElementById('copyWaBtn').addEventListener('click', () => {
     `*Daftar Harga Keripik Bayam Anisa*\n` +
     `• Modal Total (${res.yieldPcs} bks): ${formatRp(res.totalModal)}\n` +
     `• Modal / Bungkus (HPP): ${formatRp(res.hppPerUnit)}\n` +
-    `• Modal / Gram: ${formatRp(res.modalPerGram)}\n` +
-    `• Untung / Gram: ${formatRp(res.profitPerGram)}\n` +
+    `• Untung / Bungkus: ${formatRp(res.profitDirect)}\n` +
     `• *Total Untung Bersih (1x Produksi): ${formatRp(res.totalProfit)}*\n\n` +
     `• *Harga Langsung (WA/Offline): ${formatRp(res.priceDirect)}*\n` +
     `• *Harga Reseller: ${formatRp(res.priceReseller)}*\n\n` +
@@ -619,15 +614,13 @@ document.getElementById('exportExcelBtn')?.addEventListener('click', () => {
     ['Total Hasil Matang (gram)', res.totalGram],
     ['Berat per Bungkus (gram)', res.gramPerPack],
     ['Hasil Jadi (Bungkus / Pcs)', res.yieldPcs],
-    ['HPP / Bungkus', Math.round(res.hppPerUnit)],
-    ['Modal / Gram', Math.round(res.modalPerGram)],
-    ['Untung / Gram', Math.round(res.profitPerGram)],
+    ['Modal / Bungkus (HPP)', Math.round(res.hppPerUnit)],
+    ['Untung / Bungkus', Math.round(res.profitDirect)],
     ['Total Untung Bersih (1x Produksi)', Math.round(res.totalProfit)],
     ['Balik Modal (Offline)', `${res.bepUnits} bks`],
     [],
     ['HARGA JUAL PER CHANNEL', 'HARGA / BKS'],
     ['Harga Langsung (WA / Offline)', res.priceDirect],
-    ['Untung Bersih Langsung / Bks', Math.round(res.profitDirect)],
     ['Harga Reseller', res.priceReseller],
     ['Harga Shopee', res.priceShopee],
     ['Harga TikTok Shop', res.priceTiktok],
@@ -722,15 +715,14 @@ document.getElementById('exportPdfBtn')?.addEventListener('click', () => {
 
   doc.autoTable({
     startY: doc.lastAutoTable.finalY + 8,
-    head: [['Ringkasan Produksi & Per Gram', 'Nilai']],
+    head: [['Ringkasan Produksi', 'Nilai']],
     body: [
       ['Modal Total Sekali Produksi', formatRp(res.totalModal)],
       ['Total Hasil Matang', `${res.totalGram} gram`],
       ['Berat per Bungkus', `${res.gramPerPack} gram`],
       ['Hasil Jadi', `${res.yieldPcs} bungkus`],
-      ['HPP / Bungkus', formatRp(res.hppPerUnit)],
-      ['Modal / Gram', formatRp(res.modalPerGram)],
-      ['Untung / Gram', formatRp(res.profitPerGram)],
+      ['Modal / Bungkus (HPP)', formatRp(res.hppPerUnit)],
+      ['Untung / Bungkus', formatRp(res.profitDirect)],
       ['Total Untung Bersih (1x Produksi)', formatRp(res.totalProfit)],
       ['Balik Modal (Offline)', `${res.bepUnits} bungkus`]
     ],
